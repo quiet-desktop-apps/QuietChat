@@ -79,6 +79,13 @@ extensions come from a bounded list of recognized formats (otherwise `.bin`).
 Remote filenames are display text and never shell commands or filesystem paths.
 External viewer memory is separate from QuietChat's reported UI/backend RSS.
 
+Baileys 7.2 uses the SQLite auth adapter for message-secret records as well as
+session keys. The adapter streams record IDs so the SDK can clean up cleared or
+deleted chats without loading all stored values. Its message fallback rejects an
+explicit sender-direction mismatch; ordinary quote lookups still work in either
+direction. The SDK recent-message cache remains disabled. Sharp is an explicit
+dependency for outgoing image thumbnails, since Baileys now makes it optional.
+
 Disappearing and view-once audio/documents remain unsupported and are not
 retained. Earlier versions discarded raw payloads for unsupported messages, so
 existing placeholders cannot be reconstructed locally. If history supplies the

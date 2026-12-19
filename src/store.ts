@@ -286,6 +286,7 @@ export class Store {
     const row = this.db.prepare('SELECT raw FROM messages WHERE chat=? AND id=?').get(key.remoteJid || '', key.id || '') as { raw: Uint8Array | null } | undefined;
     if (!row?.raw) return;
     const decoded = proto.WebMessageInfo.decode(row.raw);
+    if (key.fromMe != null && !!decoded.key?.fromMe !== key.fromMe) return;
     return decoded.key ? { ...decoded, key: decoded.key } : undefined;
   }
   reactions(key: WAMessageKey, emoji: string, sender = 'me'): void {

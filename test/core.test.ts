@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { EventEmitter } from 'node:events';
 import { proto, processSyncAction, DisconnectReason, generateWAMessageFromContent, normalizeMessageContent, type AnyMessageContent, type MiscMessageGenerationOptions, type WAMessage, type WASocket, type SocketConfig } from '@whiskeysockets/baileys';
 import { fetchMuteSettings } from '../src/mute-sync.js';
-import { decodePatches, decodeSyncdSnapshot } from '@whiskeysockets/baileys';
+import { decodePatches, decodeSyncdSnapshot, generateThumbnail } from '@whiskeysockets/baileys';
 import { Store, PAGE_SIZE } from '../src/store.js';
 import { sqliteAuth } from '../src/auth.js';
 import { AppEvents, displayText, singleLine } from '../src/model.js';
@@ -662,6 +662,48 @@ test('reactions are tracked per sender; revocation removes message and reactions
     store.update(key, null); assert.equal(store.messages(chat).length, 0);
     assert.equal(store.db.prepare('SELECT count(*) n FROM reactions').get()?.n, 0);
   } finally { store.close(); }
+});
+
+test('SDK image thumbnails remain available after optional image dependency migration', async () => {
+  const result = await generateThumbnail('test/fixtures/demo.png', 'image', {});
+  assert.ok(result.thumbnail && Buffer.from(result.thumbnail, 'base64').length > 0);
+  assert.ok(result.originalImageDimensions && result.originalImageDimensions.width > 0);
+  assert.ok(result.originalImageDimensions.height > 0);
+});
+
+test('message lookup respects explicit sender direction while preserving ordinary quote lookup', () => {
+  const store = new Store(':memory:');
+  try {
+    const incoming = message('incoming'), outgoing = message('outgoing');
+    outgoing.key.fromMe = true;
+    store.put(incoming); store.put(outgoing);
+    for (const raw of [incoming, outgoing]) {
+      const fromMe = !!raw.key.fromMe;
+      assert.ok(store.raw({ ...raw.key, fromMe }));
+      assert.equal(store.raw({ ...raw.key, fromMe: !fromMe }), undefined);
+      assert.ok(store.raw({ remoteJid: raw.key.remoteJid, id: raw.key.id }));
+    }
+  } finally { store.close(); }
+});
+
+test('auth record IDs can be streamed after reopening and deleted during chat cleanup', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'quietchat-auth-list-'));
+  const path = join(directory, 'test.db');
+  let store = new Store(path);
+  try {
+    const record = { secret: Buffer.alloc(32, 7), timestampS: 100 };
+    await sqliteAuth(store).state.keys.set({ 'message-secret': { first: record, second: record }, session: { unrelated: Buffer.from([1]) } });
+    store.close(); store = new Store(path);
+    const keys = sqliteAuth(store).state.keys;
+    assert.ok(keys.listIds);
+    const ids: string[] = [];
+    for await (const id of keys.listIds('message-secret')) ids.push(id);
+    assert.deepEqual(ids, ['first', 'second']);
+    // Match the SDK's enumerate/delete pattern, without collecting stored values.
+    for await (const id of keys.listIds('message-secret')) await keys.set({ 'message-secret': { [id]: null } });
+    assert.deepEqual(await keys.get('message-secret', ids), {});
+    assert.ok((await keys.get('session', ['unrelated'])).unrelated);
+  } finally { store.close(); await rm(directory, { recursive: true }); }
 });
 
 test('credentials and binary Signal keys survive reopening; deletions persist and malformed auth fails visibly', async () => {
