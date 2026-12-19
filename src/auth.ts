@@ -27,6 +27,13 @@ export function sqliteAuth(store: Store, identityChanged?: () => void): { state:
   const state: AuthenticationState = {
     creds,
     keys: {
+      async *listIds(type) {
+        // Stream IDs only: Baileys uses this to remove persisted records for
+        // cleared chats without loading all values into memory.
+        for (const row of store.db.prepare('SELECT id FROM auth WHERE category=? ORDER BY id').iterate(type)) {
+          yield String(row.id);
+        }
+      },
       get: (type, ids) => {
         const result: Record<string, SignalDataTypeMap[typeof type]> = {};
         for (const id of ids) {

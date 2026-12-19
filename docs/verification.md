@@ -608,3 +608,22 @@ After launching `./QuietChat/run.sh` and scanning the QR, verify:
 Automatic full-history retrieval, live account memory/CPU, recipient delivery
 indicators, and complete support for WhatsApp's evolving message formats remain
 outside the verified prototype scope.
+
+## Baileys 7.2 migration — 19 December 2026
+
+The dependency upgrade retains outgoing image thumbnails by explicitly keeping
+sharp 0.35.5, previously installed through Baileys' mandatory peer dependency.
+The unmodified upgrade reproduced `No image processing library available` in the
+real SDK thumbnail generator. A fixture-based regression now checks the generated
+thumbnail and dimensions. SQLite auth keys support streaming `listIds` for SDK
+chat cleanup; a temporary-database regression covers reopening, enumeration and
+deletion without affecting other key categories. Raw message lookup rejects an
+explicit `fromMe` mismatch while preserving direction-unspecified quote lookup.
+
+All 48 core tests, the terminal regression and full native/received-media suite
+passed with synthetic accounts. Package archive integrity and npm registry
+signatures were verified for the changed/new SDK packages and Node types; npm
+audit reported zero known vulnerabilities. These checks are not an exhaustive
+security audit or proof of live-account compatibility. No real account state was
+read or restarted. The existing SDK recent-message cache remains disabled; no
+new live memory comparison is claimed.

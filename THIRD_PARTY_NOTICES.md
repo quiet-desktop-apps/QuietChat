@@ -7,6 +7,8 @@ No WhatsApp/Meta endorsement or rights to their marks are granted.
 | Component | Role / upstream license |
 |---|---|
 | Baileys (`@whiskeysockets/baileys`) | WhatsApp protocol; MIT |
+| baileys-core, libsignal, protococktail | Baileys protocol dependencies; retain package and bundled third-party notices |
+| sharp / libvips | Image thumbnails; Apache-2.0 / LGPL-3.0-or-later, with bundled component notices |
 | neo-blessed | Terminal widgets; MIT |
 | pino, qrcode, qrcode-terminal | Logging/QR utilities; MIT |
 | Node.js | JavaScript runtime; Node distribution license and bundled notices |
